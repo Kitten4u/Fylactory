@@ -78,7 +78,7 @@ func get_elements_total():
 	earthAmount = 0
 	
 	for room in activePhylacteryValues:
-		for element in activePhylacteryValues[room]:
+		for element in elementArray:
 			if element == "Water":
 				waterAmount += activePhylacteryValues[room][element]
 			elif element == "Fire":

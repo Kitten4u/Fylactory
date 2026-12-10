@@ -21,6 +21,8 @@ var pipeInfo : Dictionary
 var buildingRotation : int = 0
 var flip : bool = false
 var phylacteryLocations : Dictionary[String, String] = {}
+var foundPipes : Dictionary[String, Array] = {}
+var foundExits : Dictionary[String, Array] = {}
 var flowMarginOfError : float = 0.01
 #endregion
 
@@ -301,7 +303,7 @@ func _input(event: InputEvent) -> void:
 									spawn_building(var_to_str(pipe.global_position - menuOffset))
 									pipe.global_position = pipe.global_position + FactoryGlobal.HALF_CELL_SIZE
 							
-							recalculate_factory(pipeInfo, get_parent().name, {}, true)
+							recalculate_factory(pipeInfo, get_parent().name, true)
 							finalize_elements()
 							finalize_global_dictionaries()
 							selectedBuilding = preDragBuilding
@@ -330,7 +332,7 @@ func _input(event: InputEvent) -> void:
 								finalDragPoint = previewStart
 							
 							handle_pipe_chain(previewDirection, finalDragPoint, previewEnd)
-							recalculate_factory(pipeInfo, get_parent().name, {}, true)
+							recalculate_factory(pipeInfo, get_parent().name, true)
 							finalize_elements()
 							finalize_global_dictionaries()
 						else:
@@ -338,7 +340,7 @@ func _input(event: InputEvent) -> void:
 								display_pipe_info(var_to_str(cursor_snap()))
 							else:
 								spawn_building(var_to_str(cursor_snap()))
-								recalculate_factory(pipeInfo, get_parent().name, {}, true)
+								recalculate_factory(pipeInfo, get_parent().name, true)
 								finalize_elements()
 								finalize_global_dictionaries()
 						
@@ -1496,6 +1498,8 @@ func spawn_building(location : String) -> void:
 
 func delete_building(location : String) -> void:
 	if pipeInfo.has(location) == true:
+		pipeInfo.erase(location)
+		
 		if exitPipesArray.has(location):
 			exitPipesArray.erase(location)
 		
@@ -1520,21 +1524,21 @@ func delete_building(location : String) -> void:
 								for element in FactoryGlobal.elementArray:
 									FactoryGlobal.activePipeLayout[exit.connectingRoom][startingPipe]["Elements"][element] = 0
 						
-							recalculate_factory(FactoryGlobal.activePipeLayout[exit.connectingRoom], exit.connectingRoom, {}, true)
-							finalize_elements()
-							finalize_global_dictionaries()
+							#recalculate_factory(FactoryGlobal.activePipeLayout[exit.connectingRoom], exit.connectingRoom, {}, true)
+							#finalize_elements()
+							#finalize_global_dictionaries()
 				break
 		
 		for body in %Buildings.get_children():
 			if body.position - FactoryGlobal.HALF_CELL_SIZE == str_to_var(location):
-				pipeInfo.erase(location)
 				body.queue_free()
 				break
 		
-		recalculate_factory(pipeInfo, get_parent().name, {}, true)
+		FactoryGlobal.activeFlowBetweenRooms[get_parent().name] = pipeInfo.duplicate(true)
+		recalculate_factory(pipeInfo, get_parent().name, true)
+		finalize_global_dictionaries()
 		recalulate_downstream_flow()
 		finalize_elements()
-		finalize_global_dictionaries()
 
 func select_building(index : int) -> void:
 	pipeDragging = false
@@ -1607,7 +1611,7 @@ func display_pipe_info(location : String) -> void:
 	var label = get_parent().get_node("PipeTooltip/Panel/MarginContainer/HBoxContainer/TooltipText")
 	var labelText = ""
 	for element in FactoryGlobal.elementArray:
-		labelText = labelText + element + ": " + str(pipeInfo[location]["Elements"][element])
+		labelText = labelText + element + ": " + str(FactoryGlobal.activePipeLayout[get_parent().name][location]["Elements"][element])
 		if element != FactoryGlobal.elementArray[-1]:
 			labelText = labelText + "\n"
 	label.text = labelText
@@ -1690,27 +1694,12 @@ func handle_room_transition_pipes(pipeName : String, gives : String, recieves : 
 			elif exit.get_side() == "BOTTOM" and str_to_var(gives).y > exit.position.y:
 				exit.flowDirection = exit.DIRECTION.OUTSIDE
 #endregion
-
+# I don't think we can get away with only reseting foundPipes in the starting room
+# Add logic to is_starting_point to exclude pipes on exits that do not connect to anything
+# Check to see if you actually need to update the dictionary on pipe loop discovery
+# Simplify moving elements between rooms
 #region Element Calculations
-# THE LOOPS JUST WON'T STOP
-# How do I stop them?
-# Step by step on how pipe math is done
-# First, we reset all of the current resource amounts
-# Then, we reset all of the phylactery locations (I clear the list)
-# Find starting points, and calculate from there (starting points that connect rooms need a bit of logic to make sure they have correct resource amounts)
-# Follow basic pipe logic (push resource downstream, split on splitters) until end is reached
-# If there are loops keep looping through until only a tiny amount is unaccounted for
-# If the pipe connects to another room then do the same thing with the pipe dictionary of that room intead
-# This is where pipe loop between rooms logic probably has to go, but I don't have it right now
-# Update dictionaries that keep track of all the stuff going on between rooms
-# Alright, so what do I need to do?
-# The only that's really going wrong is that I need to recalulate things downstream from the room that's being edited
-# That needs to happen because if you delete some pipes and cut off the flow from somewhere (or otherwise change it) then everything downstream needs to reflect that
-# I don't think I can just do that recalculation when pipes are deleted because what if the change is a splitter?
-# When do I actually need to recalculate for things like that?
-# This is a very specific type of recalulation
-# I sees if there's a pipe going outside
-func recalculate_factory(pipeDictionary : Dictionary, roomName : String, foundPipes : Dictionary[String, Array], isStartingRoom : bool):
+func recalculate_factory(pipeDictionary : Dictionary, roomName : String, isStartingRoom : bool):
 	# Every non-extractor pipe needs to have its resource amounts reset
 	print("")
 	print("")
@@ -1726,11 +1715,16 @@ func recalculate_factory(pipeDictionary : Dictionary, roomName : String, foundPi
 	for pipe in pipeDictionary:
 		if is_starting_point(pipeDictionary, pipe, roomName) == false:
 			for element in FactoryGlobal.elementArray:
-				pipeDictionary[pipe]["Elements"][element] = 0
-				pipeDictionary[pipe]["Calculation"][element] = 0
+				pipeDictionary[pipe]["Elements"][element] = 0.0
+				pipeDictionary[pipe]["Calculation"][element] = 0.0
 	
 	if isStartingRoom:
-		phylacteryLocations = {}
+		phylacteryLocations.clear()
+		foundExits.clear()
+		foundPipes.clear()
+	
+	if roomName == get_parent().name and isStartingRoom == false:
+		pipeDictionary = pipeInfo
 	
 	for item in pipeDictionary:
 		#print("Finding Starting Pipes")
@@ -1739,15 +1733,16 @@ func recalculate_factory(pipeDictionary : Dictionary, roomName : String, foundPi
 		#print(is_starting_point(pipeDictionary, item, roomName))
 		#print("---")
 		if is_starting_point(pipeDictionary, item, roomName) == true:
-			if isStartingRoom == true and pipeDictionary[item]["Name"] == "Extractor":
+			if pipeDictionary[item]["Name"] == "Extractor":
 				foundPipes.clear()
 			print("Start")
 			print(roomName)
 			print(item)
+			print(foundExits)
 			print("**********************")
 			print("")
 			
-			if does_path_exist(pipeDictionary, item, roomName, true, []):
+			if does_path_exist(pipeDictionary, item, roomName, true, {}):
 				if pipeDictionary[item]["Name"] != "Extractor":
 					if roomName == get_parent().name:
 						for exit in usedExitsArray:
@@ -1765,65 +1760,61 @@ func recalculate_factory(pipeDictionary : Dictionary, roomName : String, foundPi
 											else:
 												for element in FactoryGlobal.elementArray:
 													pipeDictionary[item]["Calculation"][element] = FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Amount"][element]
-						
-					else:
-						for exit in FactoryGlobal.activeFlowBetweenRooms[roomName]["Exit Info"]:
-							if item == exit:
-								var connectedRoom : String = FactoryGlobal.activeFlowBetweenRooms[roomName]["Exit Info"][exit]
-								if FactoryGlobal.activeFlowBetweenRooms.has(connectedRoom):
-									if FactoryGlobal.activeFlowBetweenRooms[connectedRoom].has(roomName) and FactoryGlobal.activeFlowBetweenRooms[roomName].has(connectedRoom):
-										if FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Direction"] == "OUTSIDE" and FactoryGlobal.activeFlowBetweenRooms[roomName][connectedRoom]["Direction"] == "INSIDE":
-											if is_splitter_balanced(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom):
-												for element in FactoryGlobal.elementArray:
-													pipeDictionary[item]["Calculation"][element] = FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Amount"][element]
-											else:
-												for element in FactoryGlobal.elementArray:
-													pipeDictionary[item]["Calculation"][element] = FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Amount"][element]
+											#print("Did I get the memo?")
+											#print(FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Amount"])
+											#print(pipeDictionary[item]["Calculation"])
 								
 				# If a path is found, calculate how many resources are going through the pipe path
-				print("Calculating Flow")
-				calculate_flow(pipeDictionary, item, item, roomName, foundPipes)
+				#print("Calculating Flow")
+				calculate_flow(pipeDictionary, item, item, roomName, false)
 				
-				# This won't work
-				# This assumes that only extractors can have pipe loops connected to them
-				# Pipes coming from another room can also have pipe loops connected to them
-				# So I need to find a way to find the starting point the pipe loop is connected to
-				if pipeDictionary[item]["Name"] == "Extractor":
-					var hasPipeLoop : bool = false
-					var samplePipe : String = ""
-					var sampleElement = ""
-					for pipe in pipeDictionary:
-						var elementDictionary : Dictionary[String, float]
-						elementDictionary.assign(pipeDictionary[pipe]["Calculation"])
-						if is_endpoint(pipeDictionary, pipe, roomName, true) == false and is_starting_point(pipeDictionary, pipe, roomName) == false and are_elements_empty(elementDictionary) == false:
-							hasPipeLoop = true
-							samplePipe = pipe
-							for element in FactoryGlobal.elementArray:
-								if pipeDictionary[pipe]["Calculation"][element] != 0:
-									sampleElement = element
-									break
+				var samplePipe : String = does_pipe_loop_exist(pipeDictionary, item, roomName, {})
+				
+				if samplePipe != "":
+					#print("*****************")
+					#print("RECURSIVE LOOP DETECTED")
+					#print("Handling it now")
+					#print(roomName)
+					#print("*****************")
+					var sampleElement : String = ""
+					for element in FactoryGlobal.elementArray:
+						if pipeDictionary[samplePipe]["Calculation"][element] != 0:
+							sampleElement = element
 							break
 					
-					if hasPipeLoop == true:
-						print("*****************")
-						print("RECURSIVE LOOP DETECTED")
-						print("Handling it now")
-						print(roomName)
-						print(samplePipe)
-						print(sampleElement)
-						print("*****************")
-						if sampleElement != "":
-							while pipeDictionary[samplePipe]["Calculation"][sampleElement] > pipeDictionary[item]["Elements"][sampleElement] * flowMarginOfError:
-								calculate_flow(pipeDictionary, pipeDictionary[item]["Gives"], item, roomName, {})
+					if sampleElement != "":
+						var loopCounter = 0
+						while 1 == 1:
+							foundPipes.clear()
+							foundExits.clear()
+							loopCounter += 1
+							#print("***")
+							#print("Big Loop Number Before: " + str(loopCounter))
+							#print(samplePipe)
+							#print(roomName)
+							#print(pipeDictionary[samplePipe]["Calculation"][sampleElement])
+							#print(pipeDictionary[item]["Elements"][sampleElement])
+							#print("***")
+							#print("")
+							calculate_flow(pipeDictionary, samplePipe, samplePipe, roomName, true)
+							#print("***")
+							#print("Big Loop Number After: " + str(loopCounter))
+							#print(samplePipe)
+							#print(roomName)
+							#print(pipeDictionary[samplePipe]["Calculation"][sampleElement])
+							#print(pipeDictionary[item]["Elements"][sampleElement])
+							#print("***")
+							#print("")
+							if pipeDictionary[samplePipe]["Calculation"][sampleElement] < pipeDictionary[item]["Elements"][sampleElement] * flowMarginOfError:
+								break
 
-					for pipe in pipeDictionary:
-						if pipeDictionary[pipe]["Elements"] != pipeDictionary[pipe]["Calculation"]:
-							for element in FactoryGlobal.elementArray:
-								pipeDictionary[pipe]["Elements"][element] = pipeDictionary[pipe]["Calculation"][element]
+	for pipe in pipeDictionary:
+		for element in FactoryGlobal.elementArray:
+			pipeDictionary[pipe]["Elements"][element] = pipeDictionary[pipe]["Calculation"][element]
 				
 	FactoryGlobal.activePipeLayout[roomName] = pipeDictionary.duplicate(true)
 
-func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previousPipe : String, roomName : String, foundPipes : Dictionary[String, Array]) -> void:
+func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previousPipe : String, roomName : String, handlingPipeLoop : bool) -> void:
 	var currentPipe : String = startingPoint
 	var loopCounter = 0
 	
@@ -1834,30 +1825,39 @@ func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previou
 			break
 		
 		loopCounter += 1
-		print("")
-		print("---------------------")
-		print("Loop: " + str(loopCounter))
-		print(pipeDictionary[currentPipe]["Name"] + ": " + currentPipe)
+		#print("")
+		#print("---------------------")
+		#print("Loop: " + str(loopCounter))
+		#print(roomName)
+		#print(pipeDictionary[currentPipe]["Name"] + ": " + currentPipe)
+		#print(pipeDictionary[currentPipe]["Calculation"])
 		var gives = pipeDictionary[currentPipe]["Gives"]
 		if foundPipes.has(roomName) == false:
 			foundPipes[roomName] = []
+		if foundExits.has(roomName) == false:
+			foundExits[roomName] = []
+		
+		if loopCounter == 1 and is_starting_point(pipeDictionary, currentPipe, roomName) == true:
+			if pipeDictionary[currentPipe]["Name"] != "Extractor":
+				foundExits[roomName].append(currentPipe)
+				#print("Added " + currentPipe + " to foundExits")
+				#print(foundExits)
 		
 		#print("Found Pipes")
 		#print(foundPipes)
 		#print("")
 		if foundPipes[roomName].has(currentPipe):
-			print("")
-			print("#######################")
-			print("WARNING WARNING")
-			print("RECURSIVE PIPE DETECTED")
-			print("ABORT ABORT ABORT")
-			print(roomName)
-			print(currentPipe)
-			print(pipeDictionary[currentPipe]["Calculation"])
-			if pipeDictionary.has(Vector2(200, 450)):
-				print(pipeDictionary[Vector2(200, 450)]["Calculation"])
-			print("#######################")
-			print("")
+			#print("")
+			#print("#######################")
+			#print("WARNING WARNING")
+			#print("RECURSIVE PIPE DETECTED")
+			#print("ABORT ABORT ABORT")
+			#print(roomName)
+			#print(currentPipe)
+			#print(pipeDictionary[currentPipe]["Calculation"])
+			#print("#######################")
+			#print("")
+			FactoryGlobal.activePipeLayout[roomName] = pipeDictionary.duplicate(true)
 			break
 		else:
 			foundPipes[roomName].append(currentPipe)
@@ -1865,6 +1865,7 @@ func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previou
 		if pipeDictionary[currentPipe]["Name"] == "Split Pipe":
 			var splitGives = pipeDictionary[currentPipe]["Split Gives"]
 			if is_splitter_balanced(pipeDictionary, currentPipe, roomName) == true:
+				#print("Splitter is Balanced")
 				if pipeDictionary.has(gives):
 					for element in FactoryGlobal.elementArray:
 						pipeDictionary[gives]["Calculation"][element] += pipeDictionary[currentPipe]["Calculation"][element] / 2
@@ -1872,28 +1873,29 @@ func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previou
 					for element in FactoryGlobal.elementArray:
 						pipeDictionary[splitGives]["Calculation"][element] += pipeDictionary[currentPipe]["Calculation"][element] / 2
 				for element in FactoryGlobal.elementArray:
-					pipeDictionary[currentPipe]["Calculation"][element] = 0
+					pipeDictionary[currentPipe]["Calculation"][element] = 0.0
 				
-				calculate_flow(pipeDictionary, splitGives, currentPipe, roomName, foundPipes)
+				calculate_flow(pipeDictionary, splitGives, currentPipe, roomName, handlingPipeLoop)
 				
 			else:
-				if pipeDictionary.has(gives) and does_path_exist(pipeDictionary, gives, roomName, false, []):
+				#print("Splitter is NOT balanced")
+				if pipeDictionary.has(gives) and does_path_exist(pipeDictionary, gives, roomName, false, {}):
 					if is_endpoint(pipeDictionary, gives, roomName, false) == true or pipeDictionary[gives]["Recieves"] == currentPipe or pipeDictionary[gives]["Merge Recieves"] == currentPipe:
 						for element in FactoryGlobal.elementArray:
 							pipeDictionary[gives]["Calculation"][element] += pipeDictionary[currentPipe]["Calculation"][element]
 				
 				var calculateSplitGives : bool = false
-				if pipeDictionary.has(splitGives) and does_path_exist(pipeDictionary, splitGives, roomName, false, []):
+				if pipeDictionary.has(splitGives) and does_path_exist(pipeDictionary, splitGives, roomName, false, {}):
 					calculateSplitGives = true
-					if pipeDictionary[splitGives]["Recieves"] == currentPipe or pipeDictionary[splitGives]["Merge Recieves"] == currentPipe:
+					if is_endpoint(pipeDictionary, splitGives, roomName, false) == true or pipeDictionary[splitGives]["Recieves"] == currentPipe or pipeDictionary[splitGives]["Merge Recieves"] == currentPipe:
 						for element in FactoryGlobal.elementArray:
 							pipeDictionary[splitGives]["Calculation"][element] += pipeDictionary[currentPipe]["Calculation"][element]
 				
 				for element in FactoryGlobal.elementArray:
-					pipeDictionary[currentPipe]["Calculation"][element] = 0
+					pipeDictionary[currentPipe]["Calculation"][element] = 0.0
 				
 				if calculateSplitGives == true:
-					calculate_flow(pipeDictionary, splitGives, currentPipe, roomName, foundPipes)
+					calculate_flow(pipeDictionary, splitGives, currentPipe, roomName, handlingPipeLoop)
 
 		else:
 			if pipeDictionary.has(gives):
@@ -1912,10 +1914,30 @@ func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previou
 				
 				if currentPipe == var_to_str(exitCoords) and exit.get_direction() == "OUTSIDE":
 					currentExit = exit.connectingRoom
-					isOnExit = true
 					if FactoryGlobal.activeFlowBetweenRooms.has(currentExit):
 						if FactoryGlobal.activeFlowBetweenRooms[currentExit].has(roomName):
 							startingPipe = FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Start"]
+							#print("")
+							#print("Found Exits")
+							#print(foundExits)
+							#print("")
+							if foundExits.has(currentExit):
+								if foundExits[currentExit].has(startingPipe):
+									#print("######################")
+									#print("WARNING WARNING")
+									#print("PIPE LOOP BETWEEN ROOMS DETECTED")
+									#print("ABORT ABORT ABORT")
+									#print(roomName)
+									#print(startingPipe)
+									#print("######################")
+									FactoryGlobal.activePipeLayout[roomName] = pipeDictionary.duplicate(true)
+									break
+								else:
+									isOnExit = true
+									foundExits[roomName].append(currentPipe)
+							else:
+								isOnExit = true
+								foundExits[roomName].append(currentPipe)
 					break
 		
 		else:
@@ -1925,21 +1947,42 @@ func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previou
 						currentExit = FactoryGlobal.activeFlowBetweenRooms[roomName]["Exit Info"][exit]
 						if FactoryGlobal.activeFlowBetweenRooms[roomName].has(currentExit):
 							if FactoryGlobal.activeFlowBetweenRooms[roomName][currentExit]["Direction"] == "OUTSIDE":
+								#print("")
+								#print("Found Exits")
+								#print(foundExits)
+								#print("")
 								if FactoryGlobal.activeFlowBetweenRooms.has(currentExit):
 									if FactoryGlobal.activeFlowBetweenRooms[currentExit].has(roomName):
-										isOnExit = true
 										startingPipe = FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Start"]
+										if foundExits.has(currentExit):
+											if foundExits[currentExit].has(startingPipe):
+												#print("######################")
+												#print("WARNING WARNING")
+												#print("PIPE LOOP BETWEEN ROOMS DETECTED")
+												#print("ABORT ABORT ABORT")
+												#print(roomName)
+												#print(startingPipe)
+												#print("######################")
+												FactoryGlobal.activePipeLayout[roomName] = pipeDictionary.duplicate(true)
+												break
+											else:
+												isOnExit = true
+												foundExits[roomName].append(currentPipe)
+										else:
+											isOnExit = true
+											foundExits[roomName].append(currentPipe)
 										break
 		
 		if isOnExit == true and startingPipe != "":
 			if foundPipes.has(currentExit):
 				if foundPipes[currentExit].has(startingPipe):
-					print("#################")
-					print("WARNING WARNING")
-					print("CIRCULAR ROOM STRUCTURE")
-					print("!!!!!!!!!!!!!!!!!")
-					print("ABORT ABORT ABORT")
-					print("#################")
+					#print("#################")
+					#print("WARNING WARNING")
+					#print("CIRCULAR ROOM STRUCTURE")
+					#print("!!!!!!!!!!!!!!!!!")
+					#print("ABORT ABORT ABORT")
+					#print("#################")
+					FactoryGlobal.activePipeLayout[roomName] = pipeDictionary.duplicate(true)
 					break
 			if roomName == get_parent().name:
 				var checkExit : PipeExit = null
@@ -1958,22 +2001,41 @@ func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previou
 								if is_splitter_balanced(pipeDictionary, currentPipe, roomName):
 									for element in FactoryGlobal.elementArray:
 										FactoryGlobal.activePipeLayout[currentExit][newStartingPipe]["Calculation"][element] = pipeDictionary[currentPipe]["Calculation"][element] / 2
+										FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element] / 2
 								else:
 									for element in FactoryGlobal.elementArray:
 										FactoryGlobal.activePipeLayout[currentExit][newStartingPipe]["Calculation"][element] = pipeDictionary[currentPipe]["Calculation"][element]
+										FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element]
 							else:
+								print("I don't even know what to call this")
+								print(FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Amount"])
+								print(pipeDictionary[currentPipe]["Calculation"])
 								for element in FactoryGlobal.elementArray:
 									FactoryGlobal.activePipeLayout[currentExit][newStartingPipe]["Calculation"][element] = pipeDictionary[currentPipe]["Calculation"][element]
+									FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element]
 									
 							previousPipe = currentPipe
-							print("")
-							print("~~~~~~~~~~")
-							print("Leaving: " + roomName)
-							print("Entering: " + currentExit)
-							print("")
-							print(foundPipes)
-							print("~~~~~~~~~~")
-							recalculate_factory(FactoryGlobal.activePipeLayout[currentExit], currentExit, foundPipes, false)
+							if is_starting_point(pipeDictionary, currentPipe, roomName) == false:
+								for element in FactoryGlobal.elementArray:
+									pipeDictionary[currentPipe]["Calculation"][element] = 0.0
+							#print("")
+							#print("~~~~~~~~~~")
+							#print("Leaving: " + roomName)
+							#print("Entering: " + currentExit)
+							#if FactoryGlobal.activeFlowBetweenRooms.has(roomName):
+								#if FactoryGlobal.activeFlowBetweenRooms[roomName].has(currentExit):
+									#print(FactoryGlobal.activeFlowBetweenRooms[roomName][currentExit]["Amount"])
+								#else:
+									#print("Does not have currentExit")
+							#else:
+								#print("New connecting pipe")
+							##print("")
+							##print(foundPipes)
+							#print("~~~~~~~~~~")
+							if handlingPipeLoop == false:
+								recalculate_factory(FactoryGlobal.activePipeLayout[currentExit], currentExit, false)
+							else: 
+								calculate_flow(FactoryGlobal.activePipeLayout[currentExit], newStartingPipe, newStartingPipe, currentExit, handlingPipeLoop)
 							break
 							
 			elif FactoryGlobal.activeFlowBetweenRooms.has(roomName) and FactoryGlobal.activeFlowBetweenRooms.has(currentExit):
@@ -1984,72 +2046,87 @@ func calculate_flow(pipeDictionary : Dictionary, startingPoint : String, previou
 							if is_splitter_balanced(pipeDictionary, currentPipe, roomName):
 								for element in FactoryGlobal.elementArray:
 									FactoryGlobal.activeFlowBetweenRooms[roomName][currentExit]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element] / 2
+									FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element] / 2
 									FactoryGlobal.activePipeLayout[currentExit][newStartingPipe]["Calculation"][element] = pipeDictionary[currentPipe]["Calculation"][element] / 2
 							else:
 								for element in FactoryGlobal.elementArray:
 									FactoryGlobal.activeFlowBetweenRooms[roomName][currentExit]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element]
+									FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element]
 									FactoryGlobal.activePipeLayout[currentExit][newStartingPipe]["Calculation"][element] = pipeDictionary[currentPipe]["Calculation"][element]
 						else:
 							for element in FactoryGlobal.elementArray:
 								FactoryGlobal.activeFlowBetweenRooms[roomName][currentExit]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element]
+								FactoryGlobal.activeFlowBetweenRooms[currentExit][roomName]["Amount"][element] = pipeDictionary[currentPipe]["Calculation"][element]
 								FactoryGlobal.activePipeLayout[currentExit][newStartingPipe]["Calculation"][element] = pipeDictionary[currentPipe]["Calculation"][element]
 								
 						previousPipe = currentPipe
-						print("")
-						print("~~~~~~~~~~")
-						print("Leaving: " + roomName)
-						print("Entering: " + currentExit)
-						print("")
-						print(foundPipes)
-						print("~~~~~~~~~~")
-						recalculate_factory(FactoryGlobal.activePipeLayout[currentExit], currentExit, foundPipes, false)
+						if is_starting_point(pipeDictionary, currentPipe, roomName) == false:
+							for element in FactoryGlobal.elementArray:
+								pipeDictionary[currentPipe]["Calculation"][element] = 0.0
+						#print("")
+						#print("~~~~~~~~~~")
+						#print("Leaving: " + roomName)
+						#print("Entering: " + currentExit)
+						#if FactoryGlobal.activeFlowBetweenRooms.has(roomName):
+							#if FactoryGlobal.activeFlowBetweenRooms[roomName].has(currentExit):
+								#print(FactoryGlobal.activeFlowBetweenRooms[roomName][currentExit]["Amount"])
+							#else:
+								#print("Does not have currentExit")
+						#else:
+							#print("New connecting pipe")
+						##print("")
+						##print(foundPipes)
+						#print("~~~~~~~~~~")
+						if handlingPipeLoop == false:
+							recalculate_factory(FactoryGlobal.activePipeLayout[currentExit], currentExit, false)
+						else: 
+							calculate_flow(FactoryGlobal.activePipeLayout[currentExit], newStartingPipe, newStartingPipe, currentExit, handlingPipeLoop)
 						break
 					else:
-						print("Does not have starting pipe")
+						#print("Does not have starting pipe")
 						break
 				else:
-					print("Does not have connection")
-					print(FactoryGlobal.activeFlowBetweenRooms)
+					#print("Does not have connection")
+					#print(FactoryGlobal.activeFlowBetweenRooms)
 					break
 			else:
-				print("Does not have entry")
+				#print("Does not have entry")
 				break
 					
 		elif pipeDictionary.has(gives):
 			if is_starting_point(pipeDictionary, currentPipe, roomName) == false:
 				for element in FactoryGlobal.elementArray:
-					pipeDictionary[currentPipe]["Calculation"][element] = 0
-			
-			if pipeDictionary[gives]["Name"] == "Phylactery":
-				print("Found Phylactery")
-				phylacteryLocations[roomName] = gives
-			
-			if pipeDictionary[gives]["Recieves"] == currentPipe or pipeDictionary[gives]["Merge Recieves"] == currentPipe:
-				print("Continuing pipe chain")
+					pipeDictionary[currentPipe]["Calculation"][element] = 0.0
+
+			if is_endpoint(pipeDictionary, gives, roomName, false) or pipeDictionary[gives]["Recieves"] == currentPipe or pipeDictionary[gives]["Merge Recieves"] == currentPipe:
+				#print("Continuing pipe chain")
 				previousPipe = currentPipe
 				currentPipe = gives
 			else:
-				print("Pipe chain ended")
+				print("Pipe not connected")
+				#print(pipeDictionary[currentPipe]["Calculation"])
 				break
 		elif pipeDictionary.has(pipeDictionary[currentPipe]["Split Gives"]):
 			if is_starting_point(pipeDictionary, currentPipe, roomName) == false:
 				for element in FactoryGlobal.elementArray:
-					pipeDictionary[currentPipe]["Calculation"][element] = 0
+					pipeDictionary[currentPipe]["Calculation"][element] = 0.0
 			
-			if pipeDictionary[pipeDictionary[currentPipe]["Split Gives"]]["Name"] == "Phylactery":
-				print("Found Phylactery")
-				phylacteryLocations[roomName] = pipeDictionary[currentPipe]["Split Gives"]
-			
-			if pipeDictionary[pipeDictionary[currentPipe]["Split Gives"]]["Recieves"] == currentPipe or pipeDictionary[pipeDictionary[currentPipe]["Split Gives"]]["Merge Recieves"] == currentPipe:
-				print("Continuing pipe chain (Split Gives)")
+			if is_endpoint(pipeDictionary, pipeDictionary[currentPipe]["Split Gives"], roomName, false) or pipeDictionary[pipeDictionary[currentPipe]["Split Gives"]]["Recieves"] == currentPipe or pipeDictionary[pipeDictionary[currentPipe]["Split Gives"]]["Merge Recieves"] == currentPipe:
+				#print("Continuing pipe chain (Split Gives)")
 				previousPipe = currentPipe
 				currentPipe = pipeDictionary[currentPipe]["Split Gives"]
 			else:
-				print("Pipe chain ended")
+				print("Pipe not connected (Split Gives)")
+				print(pipeDictionary[currentPipe]["Name"])
+				#print(pipeDictionary[currentPipe]["Calculation"])
 				break
 		else: 
-			print("Didn't find exit")
-			print(pipeDictionary[currentPipe]["Calculation"])
+			print("Pipe Chain Ended")
+			#print(pipeDictionary[currentPipe]["Calculation"])
+			if pipeDictionary[currentPipe]["Name"] == "Phylactery":
+				print("Found Phylactery")
+				phylacteryLocations[roomName] = currentPipe
+				print(phylacteryLocations)
 			break
 
 func recalulate_downstream_flow() -> void:
@@ -2066,17 +2143,25 @@ func recalulate_downstream_flow() -> void:
 						var otherPipe = FactoryGlobal.activeFlowBetweenRooms[exit.connectingRoom][roomName]["Start"]
 						if FactoryGlobal.activePipeLayout[exit.connectingRoom].has(otherPipe) == true and FactoryGlobal.activeFlowBetweenRooms[exit.connectingRoom][roomName]["Direction"] == "INSIDE":
 							if FactoryGlobal.activePipeLayout[roomName][pipe]["Elements"] != FactoryGlobal.activePipeLayout[exit.connectingRoom][otherPipe]["Elements"]:
+								#print("Flow Amount")
+								#print(FactoryGlobal.activeFlowBetweenRooms[roomName][exit.connectingRoom]["Amount"])
 								for element in FactoryGlobal.elementArray:
-									FactoryGlobal.activePipeLayout[exit.connectingRoom][FactoryGlobal.activeFlowBetweenRooms[exit.connectingRoom][roomName]["Start"]]["Elements"][element] = FactoryGlobal.activeFlowBetweenRooms[roomName][exit.connectingRoom]["Amount"][element]
+									FactoryGlobal.activePipeLayout[exit.connectingRoom][otherPipe]["Elements"][element] = FactoryGlobal.activeFlowBetweenRooms[roomName][exit.connectingRoom]["Amount"][element]
+									FactoryGlobal.activePipeLayout[exit.connectingRoom][otherPipe]["Calculation"][element] = FactoryGlobal.activeFlowBetweenRooms[roomName][exit.connectingRoom]["Amount"][element]
+									FactoryGlobal.activeFlowBetweenRooms[exit.connectingRoom][roomName]["Amount"][element] = FactoryGlobal.activeFlowBetweenRooms[roomName][exit.connectingRoom]["Amount"][element]
 								
 								print("#############################")
 								print("WARNING WARNING")
 								print("POTENTIAL RECURSIVE SHENANIGANS")
 								print("Doing another factory recalculation")
 								print("#############################")
-								recalculate_factory(FactoryGlobal.activePipeLayout[exit.connectingRoom], exit.connectingRoom, {}, true)
+								recalculate_factory(FactoryGlobal.activePipeLayout[exit.connectingRoom], exit.connectingRoom, true)
 
 func finalize_elements() -> void:
+	print("")
+	print("---")
+	print("Phylactery Locations")
+	print(phylacteryLocations)
 	if phylacteryLocations.has(get_parent().name) == false:
 		FactoryGlobal.activePhylacteryValues.erase(get_parent().name)
 	
@@ -2087,6 +2172,8 @@ func finalize_elements() -> void:
 		for element in FactoryGlobal.elementArray:
 			playerElements[element] = pipeDictionary[phylacteryLocations[room]]["Elements"][element]
 		FactoryGlobal.activePhylacteryValues[room] = playerElements
+		print("Player Elements")
+		print(playerElements)
 	
 	FactoryGlobal.get_elements_total()
 
@@ -2143,8 +2230,8 @@ func is_splitter_balanced(pipeDictionary : Dictionary, startingPipe : String, ro
 	and pipeDictionary.has(splitGives):
 		if (pipeDictionary[gives]["Recieves"] == startingPipe or pipeDictionary[gives]["Merge Recieves"] == startingPipe) \
 		and (pipeDictionary[splitGives]["Recieves"] == startingPipe or pipeDictionary[splitGives]["Merge Recieves"] == startingPipe):
-			if does_path_exist(pipeDictionary, gives, roomName, false, []) == true \
-			and does_path_exist(pipeDictionary, splitGives, roomName, false, []) == true:
+			if does_path_exist(pipeDictionary, gives, roomName, false, {}) == true \
+			and does_path_exist(pipeDictionary, splitGives, roomName, false, {}) == true:
 				return true
 			else:
 				# Pipe loop shenanigans later
@@ -2152,9 +2239,9 @@ func is_splitter_balanced(pipeDictionary : Dictionary, startingPipe : String, ro
 		else: 
 			if is_endpoint(pipeDictionary, gives, roomName, false) and is_endpoint(pipeDictionary, splitGives, roomName, false):
 				return true
-			elif is_endpoint(pipeDictionary, gives, roomName, false) and does_path_exist(pipeDictionary, splitGives, roomName, false, []) == true:
+			elif is_endpoint(pipeDictionary, gives, roomName, false) and does_path_exist(pipeDictionary, splitGives, roomName, false, {}) == true:
 				return true
-			elif is_endpoint(pipeDictionary, splitGives, roomName, false) and does_path_exist(pipeDictionary, gives, roomName, false, []) == true:
+			elif is_endpoint(pipeDictionary, splitGives, roomName, false) and does_path_exist(pipeDictionary, gives, roomName, false, {}) == true:
 				return true
 			else:
 				return false
@@ -2164,9 +2251,9 @@ func is_splitter_balanced(pipeDictionary : Dictionary, startingPipe : String, ro
 			var doesOtherRoomHavePath : bool = false
 			var connectedRoom : String = ""
 			if pipeDictionary.has(gives):
-				doesCurrentRoomHavePath = does_path_exist(pipeDictionary, gives, roomName, false, [])
+				doesCurrentRoomHavePath = does_path_exist(pipeDictionary, gives, roomName, false, {})
 			elif pipeDictionary.has(splitGives):
-				doesCurrentRoomHavePath = does_path_exist(pipeDictionary, splitGives, roomName, false, [])
+				doesCurrentRoomHavePath = does_path_exist(pipeDictionary, splitGives, roomName, false, {})
 			else:
 				return false
 	
@@ -2176,7 +2263,7 @@ func is_splitter_balanced(pipeDictionary : Dictionary, startingPipe : String, ro
 						if FactoryGlobal.activeFlowBetweenRooms.has(connectedRoom) and exit.get_direction() == "OUTSIDE":
 							if FactoryGlobal.activeFlowBetweenRooms[connectedRoom].has(roomName):
 								if FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Direction"] == "INSIDE":
-									doesOtherRoomHavePath = does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, false, [])
+									doesOtherRoomHavePath = does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, false, {})
 						break
 			else:
 				for exit in FactoryGlobal.activeFlowBetweenRooms[roomName]["Exit Info"]:
@@ -2185,7 +2272,7 @@ func is_splitter_balanced(pipeDictionary : Dictionary, startingPipe : String, ro
 						if FactoryGlobal.activeFlowBetweenRooms.has(connectedRoom):
 							if FactoryGlobal.activeFlowBetweenRooms[connectedRoom].has(roomName) and FactoryGlobal.activeFlowBetweenRooms[roomName].has(connectedRoom):
 								if FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Direction"] == "INSIDE" and FactoryGlobal.activeFlowBetweenRooms[roomName][connectedRoom]["Direction"] == "OUTSIDE":
-									doesOtherRoomHavePath = does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, false, [])
+									doesOtherRoomHavePath = does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, false, {})
 						break
 						
 			if doesCurrentRoomHavePath == true and doesOtherRoomHavePath == true:
@@ -2252,7 +2339,7 @@ func is_endpoint(pipeDictionary, pipeLocation : String, roomName : String, areEx
 		
 	return false
 
-func does_path_exist(pipeDictionary : Dictionary, item : String, roomName : String, areExitsEnds : bool, mergerList : Array[String]) -> bool:
+func does_path_exist(pipeDictionary : Dictionary, item : String, roomName : String, areExitsEnds : bool, mergerList : Dictionary[String, Array]) -> bool:
 	var current = pipeDictionary[item]
 	var currentCoords = item
 	var previous = null
@@ -2295,7 +2382,7 @@ func does_path_exist(pipeDictionary : Dictionary, item : String, roomName : Stri
 									if FactoryGlobal.activeFlowBetweenRooms[roomName][connectedRoom]["Direction"] == "OUTSIDE":
 										checkExit = true
 				if checkExit == true:
-					if does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, areExitsEnds, []) == true:
+					if does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, areExitsEnds, mergerList) == true:
 						return true
 					else: 
 						return false
@@ -2349,9 +2436,12 @@ func does_path_exist(pipeDictionary : Dictionary, item : String, roomName : Stri
 											connectedRoom = FactoryGlobal.activeFlowBetweenRooms[roomName]["Exit Info"][exit]
 											if FactoryGlobal.activeFlowBetweenRooms[roomName].has(connectedRoom):
 												if FactoryGlobal.activeFlowBetweenRooms[roomName][connectedRoom]["Direction"] == "OUTSIDE":
-													checkExit = true
+													if FactoryGlobal.activeFlowBetweenRooms.has(connectedRoom):
+														if FactoryGlobal.activeFlowBetweenRooms[connectedRoom].has(roomName):
+															if FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Direction"] == "INSIDE":
+																checkExit = true
 							if checkExit == true:
-								if does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, areExitsEnds, []) == true:
+								if does_path_exist(FactoryGlobal.activePipeLayout[connectedRoom], FactoryGlobal.activeFlowBetweenRooms[connectedRoom][roomName]["Start"], connectedRoom, areExitsEnds, mergerList) == true:
 									return true
 								else: 
 									return false
@@ -2368,10 +2458,13 @@ func does_path_exist(pipeDictionary : Dictionary, item : String, roomName : Stri
 					currentCoords = pipe
 					
 					if check == "Merge Pipe":
-						if mergerList.has(currentCoords):
-							return false
-						
-						mergerList.append(currentCoords)
+						if mergerList.has(roomName) == false:
+							mergerList[roomName] = []
+						else:
+							if mergerList[roomName].has(currentCoords):
+								return false
+							
+							mergerList[roomName].append(currentCoords)
 
 					elif check == "Split Pipe":
 						if does_path_exist(pipeDictionary, pipe, roomName, areExitsEnds, mergerList) == true:
@@ -2382,4 +2475,60 @@ func does_path_exist(pipeDictionary : Dictionary, item : String, roomName : Stri
 					break
 	
 	return true
+
+func does_pipe_loop_exist(pipeDictionary : Dictionary, item : String, roomName : String, mergerList : Dictionary[String, Array]) -> String:
+	var current = pipeDictionary[item]
+	var currentCoords = item
+	var previous = null
+	var check = pipeDictionary[item]["Name"]
+	var next = pipeDictionary[item]["Gives"]
+	
+	if is_endpoint(pipeDictionary, currentCoords, roomName, true) == true:
+		return ""
+	else:
+		if is_starting_point(pipeDictionary, currentCoords, roomName) == false:
+			for element in FactoryGlobal.elementArray:
+				if pipeDictionary[currentCoords]["Calculation"][element] != 0:
+					return currentCoords
+	
+	while 1 == 1:
+		if previous == current:
+			return ""
+		
+		previous = current
+		
+		for pipe in pipeDictionary:
+			if pipe == next:
+				if is_endpoint(pipeDictionary, pipe, roomName, true) == true:
+					return ""
+				
+				if pipeDictionary[pipe]["Recieves"] == currentCoords \
+				or pipeDictionary[pipe]["Merge Recieves"] == currentCoords:
+					check = pipeDictionary[pipe]["Name"]
+					next = pipeDictionary[pipe]["Gives"]
+					current = pipeDictionary[pipe]
+					currentCoords = pipe
+					
+					for element in FactoryGlobal.elementArray:
+						if pipeDictionary[pipe]["Calculation"][element] != 0:
+							return pipe
+					
+					if check == "Merge Pipe":
+						if mergerList.has(roomName) == false:
+							mergerList[roomName] = []
+						else:
+							if mergerList[roomName].has(currentCoords):
+								return ""
+							
+							mergerList[roomName].append(currentCoords)
+
+					elif check == "Split Pipe":
+						if does_pipe_loop_exist(pipeDictionary, pipe, roomName, mergerList) != "":
+							return currentCoords
+						else:
+							next = pipeDictionary[pipe]["Split Gives"]
+					
+					break
+	
+	return ""
 #endregion
