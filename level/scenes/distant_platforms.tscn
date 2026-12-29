@@ -114,6 +114,11 @@ position = Vector2(1100, 300)
 side = 1
 connectingRoom = "Machinery"
 
+[node name="ExitToTestingRoom2" parent="Grid/Exits" unique_id=322821655 instance=ExtResource("4_etgka")]
+position = Vector2(550, 0)
+side = 2
+connectingRoom = "TestingRoom2"
+
 [node name="Buildings" type="CanvasGroup" parent="." unique_id=16110884]
 unique_name_in_owner = true
 

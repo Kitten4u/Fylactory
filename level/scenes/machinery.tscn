@@ -124,6 +124,11 @@ position = Vector2(900, 600)
 side = 3
 connectingRoom = "FlowingWater"
 
+[node name="ExitToTestingRoom3" parent="Grid/Exits" unique_id=1169645653 instance=ExtResource("4_ewce0")]
+position = Vector2(550, 0)
+side = 2
+connectingRoom = "TestingRoom3"
+
 [node name="Buildings" type="CanvasGroup" parent="." unique_id=123046284]
 unique_name_in_owner = true
 
@@ -141,7 +146,7 @@ targetScene = "uid://q0l48vpknu08"
 targetAreaName = "LevelTransitionToMachinery"
 
 [node name="LevelTransitionToTestingRoom3" parent="." unique_id=530404268 instance=ExtResource("5_lu4gd")]
-position = Vector2(-281, 36)
+position = Vector2(-281, 1)
 size = 52
 location = 2
 targetScene = "uid://dj4wuecumrhhk"
