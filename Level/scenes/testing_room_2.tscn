@@ -8,24 +8,38 @@
 [ext_resource type="Script" uid="uid://2nbqb7161hkw" path="res://level/scripts/level_bounds.gd" id="5_lvsff"]
 [ext_resource type="PackedScene" uid="uid://cj8qd2tgxkfr3" path="res://buildings/building_wheel.tscn" id="6_7i1jp"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_u87jy"]
-size = Vector2(1162, 36)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cuyyl"]
+size = Vector2(216, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nr61b"]
+size = Vector2(1154, 40)
 
 [node name="TestingRoom2" type="Node2D" unique_id=757938610]
 
-[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=2019757400]
-position = Vector2(-2, 622)
+[node name="StaticBody2D2" type="StaticBody2D" parent="." unique_id=1828441189]
+position = Vector2(1007, 616)
 
-[node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=303357570]
-offset_left = 2.0
-offset_top = -11.0
-offset_right = 1155.0
-offset_bottom = 29.0
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D2" unique_id=1759659060]
+offset_right = 216.0
+offset_bottom = 40.0
 color = Color(0, 0, 0, 1)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=2049690303]
-position = Vector2(571, 8)
-shape = SubResource("RectangleShape2D_u87jy")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D2" unique_id=786924856]
+position = Vector2(108, 20)
+shape = SubResource("RectangleShape2D_cuyyl")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=269502108]
+position = Vector2(-307, 610)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=2109760451]
+offset_right = 1154.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=610848761]
+position = Vector2(577, 20)
+shape = SubResource("RectangleShape2D_nr61b")
 
 [node name="Grid" type="Node2D" parent="." unique_id=1024741771]
 unique_name_in_owner = true
@@ -84,9 +98,14 @@ position = Vector2(0, 250)
 connectingRoom = "Testing Room"
 
 [node name="ExitToTestingRoom3" parent="Grid/Exits" unique_id=645939723 instance=ExtResource("4_cuyyl")]
-position = Vector2(900, 600)
-side = 3
+position = Vector2(1100, 450)
+side = 1
 connectingRoom = "TestingRoom3"
+
+[node name="ExitToDistantPlatforms" parent="Grid/Exits" unique_id=334318745 instance=ExtResource("4_cuyyl")]
+position = Vector2(262, 595)
+side = 3
+connectingRoom = "DistantPlatforms"
 
 [node name="Buildings" type="CanvasGroup" parent="." unique_id=467734109]
 unique_name_in_owner = true
@@ -107,6 +126,13 @@ location = 1
 targetScene = "uid://dj4wuecumrhhk"
 targetAreaName = "LevelTransitionToTestingRoom2"
 
+[node name="LevelTransitionToDistantPlatforms" parent="." unique_id=485381107 instance=ExtResource("4_lmlh5")]
+position = Vector2(-217, 625)
+size = 59
+location = 3
+targetScene = "uid://q0l48vpknu08"
+targetAreaName = "LevelTransitionToTestingRoom2"
+
 [node name="LevelBounds" type="Node2D" parent="." unique_id=2127037589]
 z_index = 256
 script = ExtResource("5_lvsff")
@@ -114,7 +140,18 @@ width = 1152
 height = 654
 metadata/_custom_type_script = "uid://2nbqb7161hkw"
 
-[node name="ClickTimer" type="Timer" parent="." unique_id=1593694807]
-unique_name_in_owner = true
-wait_time = 0.05
-one_shot = true
+[node name="Label" type="Label" parent="." unique_id=586589431]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 197.0
+offset_top = 196.0
+offset_right = 853.0
+offset_bottom = 333.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 100
+text = "Testing Room 2"
+horizontal_alignment = 1

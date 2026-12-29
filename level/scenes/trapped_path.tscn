@@ -1,0 +1,166 @@
+[gd_scene format=3 uid="uid://cwn0d32unpxe0"]
+
+[ext_resource type="Script" uid="uid://cpkgdoq4dlcc3" path="res://buildings/scripts/grid.gd" id="1_osy24"]
+[ext_resource type="PackedScene" uid="uid://cj8qd2tgxkfr3" path="res://buildings/building_wheel.tscn" id="2_j5t17"]
+[ext_resource type="PackedScene" uid="uid://d1hih5du731ut" path="res://buildings/source.tscn" id="3_ew725"]
+[ext_resource type="PackedScene" uid="uid://xckph8p3q33j" path="res://buildings/pipe_exit.tscn" id="4_lspkg"]
+[ext_resource type="PackedScene" uid="uid://b13tqsemuydqa" path="res://level/scenes/level_transition.tscn" id="5_j5t17"]
+[ext_resource type="PackedScene" uid="uid://bureh7vratkm6" path="res://level/scenes/player_spawn.tscn" id="5_rgnom"]
+[ext_resource type="Script" uid="uid://2nbqb7161hkw" path="res://level/scripts/level_bounds.gd" id="6_cfjcg"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_snh8j"]
+size = Vector2(1154, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j5t17"]
+size = Vector2(1162, 36)
+
+[node name="TrappedPath" type="Node2D" unique_id=993160989]
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1498735894]
+position = Vector2(0, 607)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=1041196762]
+offset_right = 1154.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=379216549]
+position = Vector2(577, 20)
+shape = SubResource("RectangleShape2D_snh8j")
+
+[node name="Grid" type="Node2D" parent="." unique_id=1866927139]
+unique_name_in_owner = true
+script = ExtResource("1_osy24")
+
+[node name="BuildingWheel" parent="Grid" unique_id=1894281909 instance=ExtResource("2_j5t17")]
+offset_left = 68.0
+offset_top = 21.0
+offset_right = 68.0
+offset_bottom = 21.0
+metadata/_edit_use_anchors_ = true
+
+[node name="Sources" type="Node2D" parent="Grid" unique_id=947769004]
+unique_name_in_owner = true
+
+[node name="Source" parent="Grid/Sources" unique_id=449896276 instance=ExtResource("3_ew725")]
+position = Vector2(34, 44)
+type = Array[String](["Fire"])
+amount = Array[float]([200.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source" unique_id=1507826828]
+offset_left = -18.0
+offset_top = -17.0
+offset_right = 18.0
+offset_bottom = 17.0
+color = Color(1, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Source2" parent="Grid/Sources" unique_id=909272286 instance=ExtResource("3_ew725")]
+position = Vector2(1125, 38)
+type = Array[String](["Fire", "Earth"])
+amount = Array[float]([200.0, 400.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source2" unique_id=1287690926]
+offset_left = -18.0
+offset_top = -16.0
+offset_right = 18.0
+offset_bottom = 18.0
+color = Color(1, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Source3" parent="Grid/Sources" unique_id=783701904 instance=ExtResource("3_ew725")]
+position = Vector2(1124, 580)
+type = Array[String](["Earth"])
+amount = Array[float]([600.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source3" unique_id=1818468709]
+offset_left = -18.0
+offset_top = -18.0
+offset_right = 18.0
+offset_bottom = 17.0
+color = Color(0.31764707, 0.2, 0.06666667, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Exits" type="Node2D" parent="Grid" unique_id=120414071]
+unique_name_in_owner = true
+
+[node name="ExitToAutomatons" parent="Grid/Exits" unique_id=1363911315 instance=ExtResource("4_lspkg")]
+position = Vector2(0, 250)
+connectingRoom = "Automatons"
+
+[node name="ExitToStartingRoom" parent="Grid/Exits" unique_id=169509565 instance=ExtResource("4_lspkg")]
+position = Vector2(750, 0)
+side = 2
+connectingRoom = "StartingRoom"
+
+[node name="ExitToWatermill" parent="Grid/Exits" unique_id=1457474657 instance=ExtResource("4_lspkg")]
+position = Vector2(1100, 300)
+side = 1
+connectingRoom = "Watermill"
+
+[node name="Buildings" type="CanvasGroup" parent="." unique_id=392674364]
+unique_name_in_owner = true
+
+[node name="LevelTransitionToWatermill" parent="." unique_id=23644969 instance=ExtResource("5_j5t17")]
+position = Vector2(1154, 607)
+size = 37
+location = 1
+targetScene = "uid://bgmbwu0bqwbkc"
+targetAreaName = "LevelTransitionToTrappedPath"
+
+[node name="LevelTransitionToAutomatons" parent="." unique_id=1942329387 instance=ExtResource("5_j5t17")]
+position = Vector2(-2, 606)
+size = 26
+targetScene = "uid://chriscbw7j2ed"
+targetAreaName = "LevelTransitionToTrappedPath"
+
+[node name="LevelTransitionToStartingRoom" parent="." unique_id=1954942185 instance=ExtResource("5_j5t17")]
+position = Vector2(-187, -7)
+size = 56
+location = 2
+targetScene = "uid://dfi1awr0i22nu"
+targetAreaName = "LevelTransitionToTrappedPath"
+
+[node name="PlayerSpawn" parent="." unique_id=151070151 instance=ExtResource("5_rgnom")]
+position = Vector2(587, 603)
+
+[node name="LevelBounds" type="Node2D" parent="." unique_id=418461801]
+z_index = 256
+script = ExtResource("6_cfjcg")
+width = 1152
+height = 654
+metadata/_custom_type_script = "uid://2nbqb7161hkw"
+
+[node name="StaticBody2D2" type="StaticBody2D" parent="." unique_id=209535550]
+position = Vector2(-112, 339.00003)
+scale = Vector2(0.50207037, -1.1183132)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D2" unique_id=521180170]
+offset_left = 2.0
+offset_top = -11.0
+offset_right = 1155.0
+offset_bottom = 29.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D2" unique_id=718320114]
+position = Vector2(571.0001, 8)
+scale = Vector2(1.0000001, 1.0000001)
+shape = SubResource("RectangleShape2D_j5t17")
+
+[node name="Label" type="Label" parent="." unique_id=721078154]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 263.0
+offset_top = 154.0
+offset_right = 919.0
+offset_bottom = 291.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 100
+text = "Trapped Path"
+horizontal_alignment = 1

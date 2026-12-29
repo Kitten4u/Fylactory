@@ -45,6 +45,10 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	change_states(currentState.handle_input(event))
+	
+	#if event is InputEventKey and event.pressed:
+		#if event.keycode == KEY_1:
+			#SceneManager.transition_scene("uid://4akkatlkrs4p", targetAreaName, get_offset(body), "Left")
 
 func initialize_states() -> void:
 	for state in %States.get_children():
@@ -87,8 +91,8 @@ func update_stats() -> void:
 	attack = FactoryGlobal.fireAmount
 	if moveSpeed <= 0:
 		moveSpeed = 500
-	#if jumpHeight <= 0:
-		#jumpHeight = 1000
+	if jumpHeight <= 0:
+		jumpHeight = 800
 	#if attack <= 0:
 		#attack = 1
 	attackArea.damage = attack

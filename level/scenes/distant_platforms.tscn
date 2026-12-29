@@ -1,0 +1,187 @@
+[gd_scene format=3 uid="uid://q0l48vpknu08"]
+
+[ext_resource type="Script" uid="uid://cpkgdoq4dlcc3" path="res://buildings/scripts/grid.gd" id="1_dioqv"]
+[ext_resource type="PackedScene" uid="uid://cj8qd2tgxkfr3" path="res://buildings/building_wheel.tscn" id="2_yb664"]
+[ext_resource type="PackedScene" uid="uid://d1hih5du731ut" path="res://buildings/source.tscn" id="3_8divy"]
+[ext_resource type="PackedScene" uid="uid://xckph8p3q33j" path="res://buildings/pipe_exit.tscn" id="4_etgka"]
+[ext_resource type="PackedScene" uid="uid://bureh7vratkm6" path="res://level/scenes/player_spawn.tscn" id="5_fnxfs"]
+[ext_resource type="PackedScene" uid="uid://b13tqsemuydqa" path="res://level/scenes/level_transition.tscn" id="5_yb664"]
+[ext_resource type="Script" uid="uid://2nbqb7161hkw" path="res://level/scripts/level_bounds.gd" id="6_aceq7"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8divy"]
+size = Vector2(216, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_etgka"]
+size = Vector2(1154, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_yb664"]
+size = Vector2(1162, 36)
+
+[node name="DistantPlatforms" type="Node2D" unique_id=1955764567]
+
+[node name="StaticBody2D3" type="StaticBody2D" parent="." unique_id=623760472]
+position = Vector2(1007, 616)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D3" unique_id=1810757962]
+offset_right = 216.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D3" unique_id=296218873]
+position = Vector2(108, 20)
+shape = SubResource("RectangleShape2D_8divy")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1858696229]
+position = Vector2(-307, 610)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=877036049]
+offset_right = 1154.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=1973402518]
+position = Vector2(577, 20)
+shape = SubResource("RectangleShape2D_etgka")
+
+[node name="Grid" type="Node2D" parent="." unique_id=1832164617]
+unique_name_in_owner = true
+script = ExtResource("1_dioqv")
+
+[node name="BuildingWheel" parent="Grid" unique_id=1894281909 instance=ExtResource("2_yb664")]
+offset_left = 68.0
+offset_top = 21.0
+offset_right = 68.0
+offset_bottom = 21.0
+metadata/_edit_use_anchors_ = true
+
+[node name="Sources" type="Node2D" parent="Grid" unique_id=999962994]
+unique_name_in_owner = true
+
+[node name="Source" parent="Grid/Sources" unique_id=449896276 instance=ExtResource("3_8divy")]
+position = Vector2(874, 425)
+type = Array[String](["Fire"])
+amount = Array[float]([200.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source" unique_id=203960158]
+offset_left = -18.0
+offset_top = -17.0
+offset_right = 18.0
+offset_bottom = 17.0
+color = Color(1, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Source2" parent="Grid/Sources" unique_id=2133440100 instance=ExtResource("3_8divy")]
+position = Vector2(927, 330)
+type = Array[String](["Fire", "Earth"])
+amount = Array[float]([200.0, 400.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source2" unique_id=2070694706]
+offset_left = -18.0
+offset_top = -16.0
+offset_right = 18.0
+offset_bottom = 18.0
+color = Color(1, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Source3" parent="Grid/Sources" unique_id=109593811 instance=ExtResource("3_8divy")]
+position = Vector2(975, 426)
+type = Array[String](["Earth"])
+amount = Array[float]([600.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source3" unique_id=799111166]
+offset_left = -18.0
+offset_top = -18.0
+offset_right = 18.0
+offset_bottom = 17.0
+color = Color(0.31764707, 0.2, 0.06666667, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Exits" type="Node2D" parent="Grid" unique_id=803100978]
+unique_name_in_owner = true
+
+[node name="ExitToBees" parent="Grid/Exits" unique_id=1363911315 instance=ExtResource("4_etgka")]
+position = Vector2(0, 250)
+connectingRoom = "Bees"
+
+[node name="ExitToStartingRoom" parent="Grid/Exits" unique_id=1261306253 instance=ExtResource("4_etgka")]
+position = Vector2(900, 600)
+side = 3
+connectingRoom = "StartingRoom"
+
+[node name="ExitToMachinery" parent="Grid/Exits" unique_id=1704077246 instance=ExtResource("4_etgka")]
+position = Vector2(1100, 300)
+side = 1
+connectingRoom = "Machinery"
+
+[node name="Buildings" type="CanvasGroup" parent="." unique_id=16110884]
+unique_name_in_owner = true
+
+[node name="LevelTransitionToMachinery" parent="." unique_id=23644969 instance=ExtResource("5_yb664")]
+position = Vector2(1154, 607)
+size = 37
+location = 1
+targetScene = "uid://ckelm35eye32o"
+targetAreaName = "LevelTransitionToDistantPlatforms"
+
+[node name="LevelTransitionToBees" parent="." unique_id=252842384 instance=ExtResource("5_yb664")]
+position = Vector2(-2, 606)
+size = 26
+targetScene = "uid://4akkatlkrs4p"
+targetAreaName = "LevelTransitionToDistantPlatforms"
+
+[node name="LevelTransitionToStartingRoom" parent="." unique_id=1427192406 instance=ExtResource("5_yb664")]
+position = Vector2(-100, 620)
+size = 43
+location = 3
+targetScene = "uid://dfi1awr0i22nu"
+targetAreaName = "LevelTransitionToDistantPlatforms"
+
+[node name="LevelTransitionToTestingRoom2" parent="." unique_id=772767098 instance=ExtResource("5_yb664")]
+position = Vector2(-252, -2)
+size = 53
+location = 2
+targetScene = "uid://bqbg5v8vf8ala"
+targetAreaName = "LevelTransitionToDistantPlatforms"
+
+[node name="PlayerSpawn" parent="." unique_id=151070151 instance=ExtResource("5_fnxfs")]
+position = Vector2(587, 603)
+
+[node name="LevelBounds" type="Node2D" parent="." unique_id=1862388200]
+z_index = 256
+script = ExtResource("6_aceq7")
+width = 1152
+height = 654
+metadata/_custom_type_script = "uid://2nbqb7161hkw"
+
+[node name="StaticBody2D2" type="StaticBody2D" parent="." unique_id=182415696]
+position = Vector2(-112, 339.00003)
+scale = Vector2(0.50207037, -1.1183132)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D2" unique_id=544599802]
+offset_left = 2.0
+offset_top = -11.0
+offset_right = 1155.0
+offset_bottom = 29.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D2" unique_id=1778749397]
+position = Vector2(571.0001, 8)
+scale = Vector2(1.0000001, 1.0000001)
+shape = SubResource("RectangleShape2D_yb664")
+
+[node name="Label" type="Label" parent="." unique_id=731485609]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 263.0
+offset_top = 154.0
+offset_right = 919.0
+offset_bottom = 291.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 100
+text = "Distant Platforms"

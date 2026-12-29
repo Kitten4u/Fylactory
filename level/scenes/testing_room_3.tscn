@@ -8,6 +8,9 @@
 [ext_resource type="PackedScene" uid="uid://bureh7vratkm6" path="res://level/scenes/player_spawn.tscn" id="4_mlhri"]
 [ext_resource type="Script" uid="uid://2nbqb7161hkw" path="res://level/scripts/level_bounds.gd" id="5_fm04e"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_e7lga"]
+size = Vector2(216, 40)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1jqpt"]
 size = Vector2(1154, 40)
 
@@ -19,13 +22,26 @@ size = Vector2(32, 33)
 
 [node name="TestingRoom3" type="Node2D" unique_id=1390110024]
 
+[node name="StaticBody2D2" type="StaticBody2D" parent="." unique_id=674746878]
+position = Vector2(1007, 616)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D2" unique_id=470570209]
+offset_right = 216.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D2" unique_id=766897747]
+position = Vector2(108, 20)
+shape = SubResource("RectangleShape2D_e7lga")
+
 [node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1093264207]
-position = Vector2(0, 607)
+position = Vector2(-307, 610)
 
 [node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=1844017766]
 offset_right = 1154.0
 offset_bottom = 40.0
 color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=787078884]
 position = Vector2(577, 20)
@@ -84,14 +100,18 @@ color = Color(0, 1, 0, 1)
 unique_name_in_owner = true
 
 [node name="ExitToTestingRoom" parent="Grid/Exits" unique_id=1363911315 instance=ExtResource("4_e7lga")]
-position = Vector2(200, 0)
-side = 2
+position = Vector2(1100, 200)
+side = 1
 connectingRoom = "Testing Room"
 
 [node name="ExitToTestingRoom2" parent="Grid/Exits" unique_id=573887976 instance=ExtResource("4_e7lga")]
-position = Vector2(1100, 100)
-side = 1
+position = Vector2(0, 200)
 connectingRoom = "TestingRoom2"
+
+[node name="ExitToMachinery" parent="Grid/Exits" unique_id=1672702833 instance=ExtResource("4_e7lga")]
+position = Vector2(800, 600)
+side = 3
+connectingRoom = "Machinery"
 
 [node name="Buildings" type="CanvasGroup" parent="." unique_id=239685940]
 unique_name_in_owner = true
@@ -109,6 +129,13 @@ size = 32
 targetScene = "uid://bqbg5v8vf8ala"
 targetAreaName = "LevelTransitionToTestingRoom3"
 
+[node name="LevelTransitionToMachinery" parent="." unique_id=342750515 instance=ExtResource("4_l28qg")]
+position = Vector2(-221, 623)
+size = 54
+location = 3
+targetScene = "uid://ckelm35eye32o"
+targetAreaName = "LevelTransitionToTestingRoom3"
+
 [node name="PlayerSpawn" parent="." unique_id=151070151 instance=ExtResource("4_mlhri")]
 position = Vector2(587, 603)
 
@@ -119,7 +146,18 @@ width = 1152
 height = 654
 metadata/_custom_type_script = "uid://2nbqb7161hkw"
 
-[node name="ClickTimer" type="Timer" parent="." unique_id=1812917791]
-unique_name_in_owner = true
-wait_time = 0.15
-one_shot = true
+[node name="Label" type="Label" parent="." unique_id=732937315]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 197.0
+offset_top = 196.0
+offset_right = 853.0
+offset_bottom = 333.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 100
+text = "Testing Room 3"
+horizontal_alignment = 1

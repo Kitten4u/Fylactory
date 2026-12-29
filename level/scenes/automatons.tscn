@@ -1,0 +1,170 @@
+[gd_scene format=3 uid="uid://chriscbw7j2ed"]
+
+[ext_resource type="Script" uid="uid://cpkgdoq4dlcc3" path="res://buildings/scripts/grid.gd" id="1_4ewfo"]
+[ext_resource type="PackedScene" uid="uid://cj8qd2tgxkfr3" path="res://buildings/building_wheel.tscn" id="2_tqsi4"]
+[ext_resource type="PackedScene" uid="uid://d1hih5du731ut" path="res://buildings/source.tscn" id="3_2ufvs"]
+[ext_resource type="PackedScene" uid="uid://xckph8p3q33j" path="res://buildings/pipe_exit.tscn" id="4_pltcq"]
+[ext_resource type="PackedScene" uid="uid://bureh7vratkm6" path="res://level/scenes/player_spawn.tscn" id="5_mt1wx"]
+[ext_resource type="PackedScene" uid="uid://b13tqsemuydqa" path="res://level/scenes/level_transition.tscn" id="5_tqsi4"]
+[ext_resource type="Script" uid="uid://2nbqb7161hkw" path="res://level/scripts/level_bounds.gd" id="6_v5cab"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2ufvs"]
+size = Vector2(37, 604)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2n4aj"]
+size = Vector2(1154, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tqsi4"]
+size = Vector2(1162, 36)
+
+[node name="Automatons" type="Node2D" unique_id=1539089113]
+
+[node name="StaticBody2D3" type="StaticBody2D" parent="." unique_id=543451829]
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D3" unique_id=1502801929]
+offset_right = 40.0
+offset_bottom = 610.0
+color = Color(0, 0, 0, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D3" unique_id=1283342014]
+position = Vector2(20.5, 303)
+shape = SubResource("RectangleShape2D_2ufvs")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1428335516]
+position = Vector2(0, 607)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=391846456]
+offset_right = 1154.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=500323677]
+position = Vector2(577, 20)
+shape = SubResource("RectangleShape2D_2n4aj")
+
+[node name="Grid" type="Node2D" parent="." unique_id=1937636928]
+unique_name_in_owner = true
+script = ExtResource("1_4ewfo")
+
+[node name="BuildingWheel" parent="Grid" unique_id=1894281909 instance=ExtResource("2_tqsi4")]
+offset_left = 68.0
+offset_top = 21.0
+offset_right = 68.0
+offset_bottom = 21.0
+metadata/_edit_use_anchors_ = true
+
+[node name="Sources" type="Node2D" parent="Grid" unique_id=40169166]
+unique_name_in_owner = true
+
+[node name="Source" parent="Grid/Sources" unique_id=449896276 instance=ExtResource("3_2ufvs")]
+position = Vector2(553, 439)
+type = Array[String](["Fire"])
+amount = Array[float]([200.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source" unique_id=1684591584]
+offset_left = -18.0
+offset_top = -17.0
+offset_right = 18.0
+offset_bottom = 17.0
+color = Color(1, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Source2" parent="Grid/Sources" unique_id=2109975801 instance=ExtResource("3_2ufvs")]
+position = Vector2(643, 435)
+type = Array[String](["Fire", "Earth"])
+amount = Array[float]([200.0, 400.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source2" unique_id=2121042860]
+offset_left = -18.0
+offset_top = -16.0
+offset_right = 18.0
+offset_bottom = 18.0
+color = Color(1, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Source3" parent="Grid/Sources" unique_id=939298686 instance=ExtResource("3_2ufvs")]
+position = Vector2(598, 344)
+type = Array[String](["Earth"])
+amount = Array[float]([600.0])
+
+[node name="ColorRect" type="ColorRect" parent="Grid/Sources/Source3" unique_id=10002935]
+offset_left = -18.0
+offset_top = -18.0
+offset_right = 18.0
+offset_bottom = 17.0
+color = Color(0.31764707, 0.2, 0.06666667, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Exits" type="Node2D" parent="Grid" unique_id=2144398005]
+unique_name_in_owner = true
+
+[node name="ExitToTrappedPath" parent="Grid/Exits" unique_id=1363911315 instance=ExtResource("4_pltcq")]
+position = Vector2(1100, 280)
+side = 1
+connectingRoom = "TrappedPath"
+
+[node name="ExitToRegrowingWall" parent="Grid/Exits" unique_id=337543080 instance=ExtResource("4_pltcq")]
+position = Vector2(700, 0)
+side = 2
+connectingRoom = "RegrowingWall"
+
+[node name="Buildings" type="CanvasGroup" parent="." unique_id=1884358545]
+unique_name_in_owner = true
+
+[node name="LevelTransitionToTrappedPath" parent="." unique_id=23644969 instance=ExtResource("5_tqsi4")]
+position = Vector2(1154, 607)
+size = 37
+location = 1
+targetScene = "uid://cwn0d32unpxe0"
+targetAreaName = "LevelTransitionToAutomatons"
+
+[node name="LevelTransitionToRegrowingWall" parent="." unique_id=1224756521 instance=ExtResource("5_tqsi4")]
+position = Vector2(-252, -3)
+size = 57
+location = 2
+targetScene = "uid://b6jyn3cmft5je"
+targetAreaName = "LevelTransitionToAutomatons"
+
+[node name="PlayerSpawn" parent="." unique_id=151070151 instance=ExtResource("5_mt1wx")]
+position = Vector2(587, 603)
+
+[node name="LevelBounds" type="Node2D" parent="." unique_id=326055586]
+z_index = 256
+script = ExtResource("6_v5cab")
+width = 1152
+height = 654
+metadata/_custom_type_script = "uid://2nbqb7161hkw"
+
+[node name="StaticBody2D2" type="StaticBody2D" parent="." unique_id=1838174915]
+position = Vector2(-112, 339.00003)
+scale = Vector2(0.50207037, -1.1183132)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D2" unique_id=505706702]
+offset_left = 2.0
+offset_top = -11.0
+offset_right = 1155.0
+offset_bottom = 29.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D2" unique_id=1494479160]
+position = Vector2(571.0001, 8)
+scale = Vector2(1.0000001, 1.0000001)
+shape = SubResource("RectangleShape2D_tqsi4")
+
+[node name="Label" type="Label" parent="." unique_id=1524351976]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 263.0
+offset_top = 154.0
+offset_right = 919.0
+offset_bottom = 291.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 100
+text = "Automatons"
+horizontal_alignment = 1

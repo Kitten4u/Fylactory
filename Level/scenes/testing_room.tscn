@@ -10,7 +10,10 @@
 [ext_resource type="Script" uid="uid://crjkp64ahghjb" path="res://level/scripts/damage_area.gd" id="8_f1tkq"]
 [ext_resource type="PackedScene" uid="uid://7f3gfxweodh5" path="res://enemies/generic_enemy.tscn" id="9_500wl"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_y0dcm"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_500wl"]
+size = Vector2(216, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qgvvv"]
 size = Vector2(1154, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_f1tkq"]
@@ -18,17 +21,30 @@ size = Vector2(252, 260)
 
 [node name="Testing Room" type="Node2D" unique_id=857796480]
 
-[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=1506204430]
-position = Vector2(0, 607)
+[node name="StaticBody2D2" type="StaticBody2D" parent="." unique_id=696791435]
+position = Vector2(1007, 616)
 
-[node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=156986975]
-offset_right = 1154.0
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D2" unique_id=1842685569]
+offset_right = 216.0
 offset_bottom = 40.0
 color = Color(0, 0, 0, 1)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=866959638]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D2" unique_id=412863094]
+position = Vector2(108, 20)
+shape = SubResource("RectangleShape2D_500wl")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=2050798963]
+position = Vector2(-307, 610)
+
+[node name="ColorRect" type="ColorRect" parent="StaticBody2D" unique_id=2128711105]
+offset_right = 1154.0
+offset_bottom = 40.0
+color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=1648791193]
 position = Vector2(577, 20)
-shape = SubResource("RectangleShape2D_y0dcm")
+shape = SubResource("RectangleShape2D_qgvvv")
 
 [node name="Grid" type="Node2D" parent="." unique_id=1858597473]
 unique_name_in_owner = true
@@ -88,9 +104,13 @@ side = 1
 connectingRoom = "TestingRoom2"
 
 [node name="ExitToTestingRoom3" parent="Grid/Exits" unique_id=652199556 instance=ExtResource("4_swpqq")]
-position = Vector2(200, 600)
-side = 3
+position = Vector2(0, 300)
 connectingRoom = "TestingRoom3"
+
+[node name="ExitToBees" parent="Grid/Exits" unique_id=2029621076 instance=ExtResource("4_swpqq")]
+position = Vector2(700, 600)
+side = 3
+connectingRoom = "Bees"
 
 [node name="Buildings" type="CanvasGroup" parent="." unique_id=1515048458]
 unique_name_in_owner = true
@@ -108,6 +128,13 @@ size = 26
 targetScene = "uid://dj4wuecumrhhk"
 targetAreaName = "LevelTransitionToTestingRoom"
 
+[node name="LevelTransitionToBees" parent="." unique_id=979950131 instance=ExtResource("3_8mwx7")]
+position = Vector2(-262, 616)
+size = 53
+location = 3
+targetScene = "uid://4akkatlkrs4p"
+targetAreaName = "LevelTransitionToTestingRoom"
+
 [node name="PlayerSpawn" parent="." unique_id=151070151 instance=ExtResource("4_yv6bu")]
 position = Vector2(587, 603)
 
@@ -117,11 +144,6 @@ script = ExtResource("1_yv6bu")
 width = 1152
 height = 654
 metadata/_custom_type_script = "uid://2nbqb7161hkw"
-
-[node name="ClickTimer" type="Timer" parent="." unique_id=1084213233]
-unique_name_in_owner = true
-wait_time = 0.15
-one_shot = true
 
 [node name="DamageArea" type="Area2D" parent="." unique_id=1813265082]
 position = Vector2(1011, 476)
@@ -143,3 +165,19 @@ color = Color(0, 1, 0, 0.50980395)
 
 [node name="GenericEnemy" parent="." unique_id=1318681962 instance=ExtResource("9_500wl")]
 position = Vector2(936, 224)
+
+[node name="Label" type="Label" parent="." unique_id=1844536413]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 197.0
+offset_top = 196.0
+offset_right = 853.0
+offset_bottom = 333.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 100
+text = "Testing Room"
+horizontal_alignment = 1
